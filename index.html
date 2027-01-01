@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><title>住む場所スロット</title>
-<meta name="claude:search" content="1都3県から住む場所を運まかせで決めるスロットゲーム。レバーを引いて3つのリールを止め、都県、市区町村、町名の順に当てていく。揃うと金色の確変モードに入ることがある。赤い筐体のレトロなパチスロ風。引っ越し先ガチャ、住所ルーレット。">
+<meta name="claude:search" content="東京都の中から住む場所を運まかせで決めるスロットゲーム。レバーを引いて3つのリールを止め、市区町村、町名の順に当てていく。揃うと金色の確変モードに入ることがある。赤い筐体のレトロなパチスロ風。引っ越し先ガチャ、住所ルーレット。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
@@ -22,7 +22,7 @@ h1{font-size:clamp(22px,6.6vw,32px)}
 #lamp{background:var(--ink);border-radius:16px;text-align:center;padding:9px 8px;font-size:clamp(17px,5vw,23px);min-height:46px}
 .hot #lamp{background:var(--gold);color:var(--dark);animation:bl .5s steps(2) infinite}
 @keyframes bl{50%{background:#fff}}
-#plates{display:grid;grid-template-columns:.8fr 1.1fr 1.3fr;gap:6px;margin:10px 0;padding:0;list-style:none}
+#plates{display:grid;grid-template-columns:1.1fr 1.3fr .8fr;gap:6px;margin:10px 0;padding:0;list-style:none}
 #plates li{background:var(--dark);border-radius:8px;padding:5px 8px;font-size:13px;line-height:1.35}
 #plates b{display:block;font-size:15px;min-height:42px;font-weight:900}
 #plates .now{background:var(--cream);color:var(--ink)}
@@ -47,7 +47,7 @@ h1{font-size:clamp(22px,6.6vw,32px)}
 <header><h1>住む場所スロット</h1><button id="snd" aria-pressed="false">音 オフ</button></header>
 <section class="cab" aria-label="スロット">
 <div id="lamp" class="d" role="status">読み込み中…</div>
-<ol id="plates"><li>都県<b></b></li><li>市区町村<b></b></li><li>町名<b></b></li></ol>
+<ol id="plates"><li>市区町村<b></b></li><li>町名<b></b></li><li>番地<b>準備中</b></li></ol>
 <div class="reels" id="reels"></div>
 <div class="stops" id="stops"><button id="s0" disabled>停止</button><button id="s1" disabled>停止</button><button id="s2" disabled>停止</button></div>
 <button id="lever" class="d" disabled>レバーを引く</button>
@@ -70,14 +70,14 @@ h1{font-size:clamp(22px,6.6vw,32px)}
 <p>揃うと3分の1で確変に突入し、確変中は揃うたびに3分の2で継続します。次のゲームにも持ち越します。</p>
 <p>4回続けて外れたら、次は必ず揃います。確変で変わるのは揃いやすさだけで、どの場所が当たるかには影響しません。</p>
 <h2>場所の選ばれ方</h2>
-<p>都県、市区町村、町名とも、それぞれの候補から同じ確率で選びます。政令指定都市は区ごとに数えます。伊豆諸島と小笠原諸島は除き、山間部は含みます。</p>
+<p>東京都の53市区町村から1つ、その中の町名から1つを、それぞれ同じ確率で選びます。伊豆諸島と小笠原諸島は除き、山間部は含みます。</p>
 <small>町名データ：<a href="https://github.com/geolonia/japanese-addresses">Geolonia 住所データ</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>）を加工して使用。住宅のない町名が当たることもあります。</small>
 </section></main>
 <script>
 {
 const $=i=>document.getElementById(i),R=n=>Math.floor(Math.random()*n),pick=a=>a[R(a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-const KIND=['都県','市区町村','町名'],HIT=1/3,HOTHIT=.9,ENTER=1/3,KEEP=2/3,CEIL=4,KEY='sumu-slot';
+const KIND=['市区町村','町名'],PREF='東京都',HIT=1/3,HOTHIT=.9,ENTER=1/3,KEEP=2/3,CEIL=4,KEY='sumu-slot';
 let DATA=[],st={got:[],hot:false,miss:0},spin=null,hist=[],ac=null,sound=false;
 try{hist=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
 if(!Array.isArray(hist))hist=[];
@@ -86,21 +86,21 @@ const reels=[...document.querySelectorAll('.reel')],stops=[0,1,2].map(i=>$('s'+i
 const size=s=>Math.min(38,Math.floor(200/[...s].length*(s.length>7?1.5:1)));
 const cell=s=>`<div class="cell" style="font-size:${size(s)}px">${esc(s)}</div>`;
 const beep=(f,t=.09,w=0)=>{if(!sound||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),a=ac.currentTime+w;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.05,a);g.gain.exponentialRampToValueAtTime(.001,a+t);o.connect(g).connect(ac.destination);o.start(a);o.stop(a+t)};
-const pool=()=>{const[p,c]=st.got;return !p?[...new Set(DATA.map(r=>r.p))]:!c?DATA.filter(r=>r.p===p).map(r=>r.c):DATA.find(r=>r.p===p&&r.c===c).t};
+const pool=()=>{const[c]=st.got;return c?DATA.find(r=>r.c===c).t:DATA.map(r=>r.c)};
 const lamp=s=>$('lamp').textContent=s;
 function view(){
-  const n=st.got.length,done=n===3;
+  const n=st.got.length,done=n===KIND.length;
   document.body.classList.toggle('hot',st.hot);
-  [...$('plates').children].forEach((li,i)=>{li.classList.toggle('now',i===n);li.lastChild.textContent=st.got[i]||(i===n?'？':'')});
+  [...$('plates').children].slice(0,KIND.length).forEach((li,i)=>{li.classList.toggle('now',i===n);li.lastChild.textContent=st.got[i]||(i===n?'？':'')});
   $('odds').textContent=`${st.hot?'確変中':'通常'}：揃う確率 ${st.miss>=CEIL?'100%（次で必ず揃う）':st.hot?'90%':'約33%'}`;
   $('lever').textContent=done?'最初から回す':'レバーを引く';$('lever').disabled=!!spin;
   $('res').hidden=!done;
-  if(done){const a=st.got.join('');$('addr').textContent=a;$('map').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a)}
+  if(done){const a=PREF+st.got.join('');$('addr').textContent=a;$('map').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a)}
   $('histbox').hidden=!hist.length;$('hist').innerHTML=hist.map(h=>`<li>${esc(h)}</li>`).join('');
 }
 function lever(){
   if(spin)return;
-  if(st.got.length===3){st.got=[];st.miss=0}
+  if(st.got.length===KIND.length){st.got=[];st.miss=0}
   const P=pool(),hit=st.miss>=CEIL||Math.random()<(st.hot?HOTHIT:HIT),w=pick(P);
   const other=x=>{let v;do v=pick(P);while(v===x);return v};
   let f=[w,w,w];
@@ -123,7 +123,7 @@ function end(){
   if(hit){
     const was=st.hot;st.got.push(w);st.miss=0;st.hot=Math.random()<(was?KEEP:ENTER);
     reels.forEach(r=>r.classList.add('win'));[523,659,784,1047].forEach((f,i)=>beep(f,.16,i*.1));
-    if(st.got.length===3){hist=[st.got.join(''),...hist].slice(0,5);try{localStorage.setItem(KEY,JSON.stringify(hist))}catch{}}
+    if(st.got.length===KIND.length){hist=[PREF+st.got.join(''),...hist].slice(0,5);try{localStorage.setItem(KEY,JSON.stringify(hist))}catch{}}
     lamp(st.hot?(was?'確変継続！':'確変突入！'):was?'揃った！ 確変終了':'揃った！');
   }else{st.miss++;lamp('はずれ')}
   view();$('lever').focus({preventScroll:true});
@@ -134,8 +134,8 @@ window.claude?.hot?.snapshot?.(()=>({st}));
 async function start(d){
   try{
     const r=await fetch('towns.json');if(!r.ok)throw 0;DATA=await r.json();
-    if(d?.st?.got)st=d.st;
-    const P=[...new Set(DATA.map(r=>r.p))];
+    if(d?.st?.got&&(!d.st.got.length||DATA.some(r=>r.c===d.st.got[0])))st=d.st;
+    const P=[pick(DATA).c,pick(DATA).c,pick(DATA).c];
     reels.forEach((r,i)=>r.firstChild.innerHTML=cell(st.got.at(-1)||P[i]));
     lamp(st.hot?'確変中':'レバーを引いてスタート');view();
   }catch{lamp('データを読み込めません。再読み込みしてください')}
