@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>住む場所スロット</title>
+<meta name="claude:search" content="1都3県から住む場所を運まかせで決めるスロットゲーム。レバーを引いて3つのリールを止め、都県、市区町村、町名の順に当てていく。揃うと金色の確変モードに入ることがある。赤い筐体のレトロなパチスロ風。引っ越し先ガチャ、住所ルーレット。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{--bg:#0d6e78;--deep:#084b53;--red:#d8281e;--dark:#8f130d;--cream:#fff6dd;--ink:#25110d;--gold:#ffcf1f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:var(--bg);color:#fff;font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip;transition:background .5s}
+body.hot{--bg:#ffcf1f;--deep:#7a1008;color:var(--ink)}
+h1,h2,.d{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400;line-height:1.15;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:44px}
+:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 3px #25110d}
+main{max-width:520px;margin:auto;padding:14px 16px 28px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+h1{font-size:clamp(22px,6.6vw,32px)}
+#snd{background:var(--deep);color:#fff;border-radius:22px;padding:0 16px;font-weight:700;font-size:14px;flex:none}
+.cab{background:linear-gradient(#e8382c,#c31f16);border-radius:26px 26px 14px 14px;padding:12px;color:#fff;box-shadow:inset 0 3px 0 #ff8a78,inset 0 -8px 0 var(--dark),0 10px 0 var(--deep)}
+#lamp{background:var(--ink);border-radius:16px;text-align:center;padding:9px 8px;font-size:clamp(17px,5vw,23px);min-height:46px}
+.hot #lamp{background:var(--gold);color:var(--dark);animation:bl .5s steps(2) infinite}
+@keyframes bl{50%{background:#fff}}
+#plates{display:grid;grid-template-columns:.8fr 1.1fr 1.3fr;gap:6px;margin:10px 0;padding:0;list-style:none}
+#plates li{background:var(--dark);border-radius:8px;padding:5px 8px;font-size:13px;line-height:1.35}
+#plates b{display:block;font-size:15px;min-height:42px;font-weight:900}
+#plates .now{background:var(--cream);color:var(--ink)}
+.reels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;background:var(--ink);padding:9px;border-radius:12px;position:relative}
+.reel{height:236px;overflow:hidden;border-radius:7px;background:var(--cream);position:relative}
+.reel::after{content:"";position:absolute;inset:0;background:linear-gradient(#25110dbb,#25110d00 22%,#25110d00 78%,#25110dbb)}
+.strip{position:absolute;inset:0;will-change:transform}
+.cell{width:100%;height:236px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;color:var(--ink);font-weight:900;line-height:1.1;text-align:center;padding:14px 4px;overflow:hidden}
+.spin .strip{animation:sp .55s linear infinite}
+@keyframes sp{from{transform:translateY(-1416px)}to{transform:translateY(0)}}
+.land .strip{animation:ld .28s cubic-bezier(.2,1.5,.5,1)}
+@keyframes ld{from{transform:translateY(-120px)}to{transform:none}}
+.win .cell{background:var(--gold)}
+.stops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px 9px}
+.stops button{background:#fff;color:var(--dark);border-radius:30px;font-weight:900;min-height:50px;box-shadow:0 5px 0 #b9a58a}
+.stops button:disabled{background:#a8443c;color:#f3c9c4;box-shadow:none;cursor:default}
+.stops button:active:enabled,#lever:active:enabled{transform:translateY(4px);box-shadow:none}
+#lever{width:100%;background:var(--gold);color:var(--ink);border-radius:14px;font-size:22px;min-height:62px;box-shadow:0 6px 0 #a06a00;margin-bottom:10px}
+#lever:disabled{background:#a8443c;color:#f3c9c4;box-shadow:none;cursor:default}
+#odds{text-align:center;font-weight:700;margin:22px 0 0}
+</style>
+<header><h1>住む場所スロット</h1><button id="snd" aria-pressed="false">音 オフ</button></header>
+<section class="cab" aria-label="スロット">
+<div id="lamp" class="d" role="status">読み込み中…</div>
+<ol id="plates"><li>都県<b></b></li><li>市区町村<b></b></li><li>町名<b></b></li></ol>
+<div class="reels" id="reels"></div>
+<div class="stops" id="stops"><button id="s0" disabled>停止</button><button id="s1" disabled>停止</button><button id="s2" disabled>停止</button></div>
+<button id="lever" class="d" disabled>レバーを引く</button>
+</section>
+<p id="odds"></p>
+<style>
+#res{background:var(--cream);color:var(--ink);border-radius:14px;padding:18px;margin-top:20px}
+#res h2{font-size:26px;overflow-wrap:anywhere;margin:4px 0 8px}
+#res p{margin:0 0 12px}
+#res a{display:flex;align-items:center;justify-content:center;min-height:48px;background:var(--red);color:#fff;border-radius:10px;font-weight:900;text-decoration:none}
+.info{margin-top:24px}.info h2{font-size:20px;margin:22px 0 8px}
+.info p,.info ol{margin:0 0 8px}.info ol{padding-left:1.3em}
+.info a{color:inherit}small{font-size:13px;display:block;margin-top:22px}
+</style>
+<section id="res" hidden tabindex="-1"><span>あなたの住む場所</span><h2 id="addr"></h2><p>番地は未搭載です。番地データを入れると、この続きを回せます。</p><a id="map" href="https://www.google.com/maps" target="_blank" rel="noopener">地図で見る</a></section>
+<section class="info">
+<div id="histbox" hidden><h2>これまでの当たり</h2><ol id="hist"></ol></div>
+<h2>確変のしくみ</h2>
+<p>通常時に揃う確率は3分の1。確変中は10分の9まで上がります。</p>
+<p>揃うと3分の1で確変に突入し、確変中は揃うたびに3分の2で継続します。次のゲームにも持ち越します。</p>
+<p>4回続けて外れたら、次は必ず揃います。確変で変わるのは揃いやすさだけで、どの場所が当たるかには影響しません。</p>
+<h2>場所の選ばれ方</h2>
+<p>都県、市区町村、町名とも、それぞれの候補から同じ確率で選びます。政令指定都市は区ごとに数えます。伊豆諸島と小笠原諸島は除き、山間部は含みます。</p>
+<small>町名データ：<a href="https://github.com/geolonia/japanese-addresses">Geolonia 住所データ</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>）を加工して使用。住宅のない町名が当たることもあります。</small>
+</section></main>
+<script>
+{
+const $=i=>document.getElementById(i),R=n=>Math.floor(Math.random()*n),pick=a=>a[R(a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const KIND=['都県','市区町村','町名'],HIT=1/3,HOTHIT=.9,ENTER=1/3,KEEP=2/3,CEIL=4,KEY='sumu-slot';
+let DATA=[],st={got:[],hot:false,miss:0},spin=null,hist=[],ac=null,sound=false;
+try{hist=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
+if(!Array.isArray(hist))hist=[];
+$('reels').innerHTML='<div class="reel"><div class="strip"></div></div>'.repeat(3);
+const reels=[...document.querySelectorAll('.reel')],stops=[0,1,2].map(i=>$('s'+i));
+const size=s=>Math.min(38,Math.floor(200/[...s].length*(s.length>7?1.5:1)));
+const cell=s=>`<div class="cell" style="font-size:${size(s)}px">${esc(s)}</div>`;
+const beep=(f,t=.09,w=0)=>{if(!sound||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),a=ac.currentTime+w;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.05,a);g.gain.exponentialRampToValueAtTime(.001,a+t);o.connect(g).connect(ac.destination);o.start(a);o.stop(a+t)};
+const pool=()=>{const[p,c]=st.got;return !p?[...new Set(DATA.map(r=>r.p))]:!c?DATA.filter(r=>r.p===p).map(r=>r.c):DATA.find(r=>r.p===p&&r.c===c).t};
+const lamp=s=>$('lamp').textContent=s;
+function view(){
+  const n=st.got.length,done=n===3;
+  document.body.classList.toggle('hot',st.hot);
+  [...$('plates').children].forEach((li,i)=>{li.classList.toggle('now',i===n);li.lastChild.textContent=st.got[i]||(i===n?'？':'')});
+  $('odds').textContent=`${st.hot?'確変中':'通常'}：揃う確率 ${st.miss>=CEIL?'100%（次で必ず揃う）':st.hot?'90%':'約33%'}`;
+  $('lever').textContent=done?'最初から回す':'レバーを引く';$('lever').disabled=!!spin;
+  $('res').hidden=!done;
+  if(done){const a=st.got.join('');$('addr').textContent=a;$('map').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a)}
+  $('histbox').hidden=!hist.length;$('hist').innerHTML=hist.map(h=>`<li>${esc(h)}</li>`).join('');
+}
+function lever(){
+  if(spin)return;
+  if(st.got.length===3){st.got=[];st.miss=0}
+  const P=pool(),hit=st.miss>=CEIL||Math.random()<(st.hot?HOTHIT:HIT),w=pick(P);
+  const other=x=>{let v;do v=pick(P);while(v===x);return v};
+  let f=[w,w,w];
+  if(!hit){const reach=Math.random()<.5;f=reach?[w,w,other(w)]:[w,other(w),pick(P)]}
+  spin={f,hit,w,left:3,P};
+  reels.forEach(r=>{const a=Array.from({length:6},()=>pick(P));r.className='reel spin';r.firstChild.innerHTML=[...a,a[0]].map(cell).join('')});
+  stops.forEach(b=>b.disabled=false);beep(220);beep(330,.1,.08);
+  view();lamp(KIND[st.got.length]+'を抽選中');stops[0].focus({preventScroll:true});
+}
+function stop(i){
+  if(!spin||stops[i].disabled)return;
+  // 止めた順に出目を割り当てる（どの順で押してもリーチになる）
+  const v=spin.f[3-spin.left];spin.left--;
+  stops[i].disabled=true;reels[i].className='reel land';reels[i].firstChild.innerHTML=cell(v);beep(440);
+  if(spin.left===1&&spin.f[0]===spin.f[1]){lamp('リーチ！');beep(660,.1,.1);beep(880,.15,.2)}
+  if(spin.left)stops.find(b=>!b.disabled).focus({preventScroll:true});else end();
+}
+function end(){
+  const{hit,w}=spin;spin=null;
+  if(hit){
+    const was=st.hot;st.got.push(w);st.miss=0;st.hot=Math.random()<(was?KEEP:ENTER);
+    reels.forEach(r=>r.classList.add('win'));[523,659,784,1047].forEach((f,i)=>beep(f,.16,i*.1));
+    if(st.got.length===3){hist=[st.got.join(''),...hist].slice(0,5);try{localStorage.setItem(KEY,JSON.stringify(hist))}catch{}}
+    lamp(st.hot?(was?'確変継続！':'確変突入！'):was?'揃った！ 確変終了':'揃った！');
+  }else{st.miss++;lamp('はずれ')}
+  view();$('lever').focus({preventScroll:true});
+}
+$('lever').onclick=lever;stops.forEach((b,i)=>b.onclick=()=>stop(i));
+$('snd').onclick=()=>{sound=!sound;if(sound){try{ac??=new AudioContext();ac.resume()}catch{}}$('snd').textContent=sound?'音 オン':'音 オフ';$('snd').setAttribute('aria-pressed',sound);beep(660)};
+window.claude?.hot?.snapshot?.(()=>({st}));
+async function start(d){
+  try{
+    const r=await fetch('towns.json');if(!r.ok)throw 0;DATA=await r.json();
+    if(d?.st?.got)st=d.st;
+    const P=[...new Set(DATA.map(r=>r.p))];
+    reels.forEach((r,i)=>r.firstChild.innerHTML=cell(st.got.at(-1)||P[i]));
+    lamp(st.hot?'確変中':'レバーを引いてスタート');view();
+  }catch{lamp('データを読み込めません。再読み込みしてください')}
+}
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+}
+</script></body></html>
